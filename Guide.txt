@@ -1,0 +1,80 @@
+This file will hold important details like task assignments, project structure and many more
+ignore the .gitkeep in all folders they are harmless
+
+====================================================================================================================================================
+
+Before you start writing any code kindly follow the steps below
+=> pull the last updated code from github using "git pull"
+=> Add your name in the box at the fromt of the task you want to work on so two ppl wont work on same task
+=> push the code so your name can reflect on Git hub using: 
+        (i). git add Guide.txt 
+        (ii). git commit -m "Updated my name to a task"
+        (i). git push
+=> you can now start building.
+
+====================================================================================================================================================
+
+The tasks are as Follows
+1. [] Data Cleaning
+2. [] Data Loading
+3. [] CRS Management
+4. [] Buffer Generation
+5. [] Building Proximity Analysis
+6. [] Coverage Statistics
+7. [] Map Generation
+8. [] Results Export
+9. [] Road Network Preparation
+10. [] Road Distance Analysis
+11. [] Final Integration and Testing
+
+To make our work seamless its best we break our codes into smaller segments and work on them
+so each tasks should be on a differnet file.
+
+====================================================================================================================================================
+
+PROJECT STRUCTURE
+
+ProximityTool/
+│
+├── run/
+│   ├── main.py
+│   └── config.py
+│
+├── src/
+│   └── proximity_tool/
+│       ├── __init__.py
+│       │
+│       └── modules/
+│           ├── __init__.py
+│           ├── data_cleaning.py
+│           ├── data_loader.py
+│           ├── data_validation.py
+│           ├── crs_manager.py
+│           ├── buffer_analysis.py
+│           ├── proximity_analysis.py
+│           ├── road_network.py
+│           ├── coverage_analysis.py
+│           ├── statistics.py
+│           ├── map_generator.py
+│           └── export_results.py
+│
+├── data/
+│   ├── facilities/
+│   ├── buildings/
+│   └── roads/
+│
+├── outputs/
+│   ├── maps/
+│   ├── reports/
+│   └── processed_data/
+│
+├── logs/
+│
+├── .gitignore
+├── .python-version
+├── pyproject.toml
+├── uv.lock
+├── Guide.txt
+└── README.md
+
+

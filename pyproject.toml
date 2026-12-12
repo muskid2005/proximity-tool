@@ -1,0 +1,21 @@
+[project]
+name = "proximitytool"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Mustapha", email = "mustaphabusari2005@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "geopandas>=1.2.1",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+]
+
+[project.scripts]
+proximitytool = "proximitytool:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
