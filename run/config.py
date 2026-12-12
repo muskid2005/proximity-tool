@@ -1,0 +1,12 @@
+# ADJUST THE FILE PATHS BELOW TO MATCH YOUR SYSTEM
+
+BOUNDARY_LAYER = "data/ogbomosho_north.gpkg"
+SOURCE_LAYER = "data/buildings_ogbomosho_north.gpkg" # building layer
+TARGET_LAYER = "data/GRID3_NGA_health_facility_v3_0_-1424872455449557578.csv" # facilities layer: mosque, church hospitals etc 
+NETWORK_LAYER = None # road layer, water layer etc
+
+STUDY_AREA = "Oyo" # name your study area if the data you want to work with exceed your study area
+STUDY_AREA_LEVEL = "LGA" # LGA or STATE
+
+ANALYSIS_CRS = "EPSG:32631" # the refrence system your study area falls in
+THRESHOLD_DISTANCE = 500 # your buffer distance
