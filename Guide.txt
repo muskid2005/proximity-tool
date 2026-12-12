@@ -9,14 +9,15 @@ Before you start writing any code kindly follow the steps below
 => push the code so your name can reflect on Git hub using: 
         (i). git add Guide.txt 
         (ii). git commit -m "Updated my name to a task"
-        (i). git push
+        (iii). git push
+        (iii). open github and create a pull request
 => you can now start building.
 
 ====================================================================================================================================================
 
 The tasks are as Follows
-1. [] Data Cleaning
-2. [] Data Loading
+1. [Mustapha] Data Cleaning
+2. [Mustapha] Data Loading
 3. [] CRS Management
 4. [] Buffer Generation
 5. [] Building Proximity Analysis
