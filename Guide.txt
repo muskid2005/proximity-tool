@@ -63,7 +63,7 @@ ProximityTool/
 │           ├── proximity_analysis.py
 │           ├── road_network.py
 │           ├── coverage_analysis.py
-│           ├── statistics.py
+│           ├── statistics_generator.py
 │           ├── map_generator.py
 │           └── export_results.py
 │
