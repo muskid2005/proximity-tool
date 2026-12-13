@@ -21,7 +21,7 @@ The tasks are as Follows
 3. [] CRS Management
 4. [] Buffer Generation
 5. [] Building Proximity Analysis
-6. [] Coverage Statistics
+6. [Mustapha] Coverage Statistics
 7. [] Map Generation
 8. [] Results Export
 9. [] Road Network Preparation

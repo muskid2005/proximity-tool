@@ -1,9 +1,14 @@
 import pandas as pd
 
-def clean_csv(data_path):
+
+def is_num(val):
+    to_num = pd.to_numeric(val, errors="coerce")
+    return to_num
+
+def clean_csv(data):
     lat = ["latitude", "lat", "y"]
     lon = ["longitude", "lon", "long", "x"]
-    columns = data_path.columns
+    columns = data.columns
 
 
     lat_col = None
@@ -28,10 +33,10 @@ def clean_csv(data_path):
     if lat_col is None or lon_col is None:
         raise ValueError(f"there is no identified columns to indicate latitude & longitude supported are ({lat}, {lon})")
 
-    data_path[lat_col] = is_num(data_path[lat_col])
-    data_path[lon_col] = is_num(data_path[lon_col])
+    data[lat_col] = is_num(data[lat_col])
+    data[lon_col] = is_num(data[lon_col])
 
-    ready = data_path[data_path[lat_col].notna() & data_path[lon_col].notna()]
+    ready = data[data[lat_col].notna() & data[lon_col].notna()]
 
     if id_col is None:
         cleaned = ready.drop_duplicates(subset=[lon_col, lat_col], keep="first")
@@ -41,6 +46,10 @@ def clean_csv(data_path):
     return cleaned
 
 
-def is_num(val):
-    to_num = pd.to_numeric(val, errors="coerce")
-    return to_num
+def clean_geodata(data):
+
+    complete = data[data["geometry"].notna()]
+    duplicate = complete.drop_duplicates(subset=["geometry"], keep= "first")
+
+    return duplicate
+    
