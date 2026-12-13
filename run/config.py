@@ -1,7 +1,8 @@
 # ADJUST THE FILE PATHS BELOW TO MATCH YOUR SYSTEM
 
 BOUNDARY_LAYER = "data/ogbomosho_north.gpkg"
-SOURCE_LAYER = "data/buildings_ogbomosho_north.gpkg" # building layer
+SOURCE_LAYER = "data/NGA_adm/NGA_adm2.shp" # building layer
+# SOURCE_LAYER = "data/buildings_ogbomosho_north.gpkg" # building layer
 TARGET_LAYER = "data/GRID3_NGA_health_facility_v3_0_-1424872455449557578.csv" # facilities layer: mosque, church hospitals etc 
 NETWORK_LAYER = None # road layer, water layer etc
 
