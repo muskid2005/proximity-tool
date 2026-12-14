@@ -93,3 +93,30 @@ def load_network(network_path):
     statistics(res)
     logger.info(f"Loaded {network_path} Successfully")
     return {"data": network, "path": network_path}
+
+# ".shp", ".gpkg", ".csv"
+def load_data(layers):
+    data_list = []
+    
+    for i in layers:
+        path = i["path"]
+        layer = i["layer"]
+
+        if not path: 
+            logger.warning(f"Skipped unavailable data: {layer}")
+        elif layer == "boundary":
+            result = load_boundary(path)
+            data_list.append(result)
+        elif layer == "source":
+            result =load_source(path)
+            data_list.append(result)
+        elif layer == "target":
+            result =load_target(path)
+            data_list.append(result)
+        elif layer == "network":
+            result =load_network(path)
+            data_list.append(result)
+        else:
+            logging.error(f"INVALID LAYER INPUT: {path} has an invalid refrence name")
+            raise ValueError(f"INVALID LAYER INPUT: {path} has an invalid refrence name")
+    return data_list

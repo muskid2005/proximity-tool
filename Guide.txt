@@ -18,7 +18,7 @@ Before you start writing any code kindly follow the steps below
 The tasks are as Follows
 1. [Mustapha] Data Cleaning
 2. [Mustapha] Data Loading
-3. [] CRS Management
+3. [Mustapha] CRS Management
 4. [] Buffer Generation
 5. [] Building Proximity Analysis
 6. [Mustapha] Coverage Statistics
@@ -52,6 +52,9 @@ ProximityTool/
 ├── src/
 │   └── proximity_tool/
 │       ├── __init__.py
+│       │
+│       ├──extras/
+│       │   └── loggin_start.py
 │       │
 │       └── modules/
 │           ├── __init__.py

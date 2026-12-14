@@ -2,6 +2,7 @@ import pandas as pd
 from proximitytool.modules.statistics_generator import statistics
 from pathlib import Path
 import logging
+from proximitytool.modules.data_loader import path_analysis
 
 
 logger = logging.getLogger(__name__)
@@ -73,3 +74,15 @@ def clean_geodata(data, path):
     logger.info(f"Cleaned {path} Successfully data data left: {len(duplicate)}")
     return duplicate
     
+def clean_data(datas):
+    for i in datas:
+        data_file = i["data"]
+        file_path = i["path"]
+        res = path_analysis(file_path)
+        if res == ".csv":
+            clean_csv(data_file, file_path)
+        elif res == ".shp" or res == ".gpkg":
+            clean_geodata(data_file, file_path)
+        else:
+            logger.error(f"{file_path} is not a supported file")
+            raise ValueError(f"{file_path} is not a supported file")
