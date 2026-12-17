@@ -3,7 +3,10 @@ from proximitytool.modules.data_cleaning import clean_data
 from config import SOURCE_LAYER, TARGET_LAYER, NETWORK_LAYER, BOUNDARY_LAYER, ANALYSIS_CRS, THRESHOLD_DISTANCE
 from proximitytool.modules.logs_configuration import configure_logging
 from proximitytool.extras.logging_start import start_logger
-
+from proximitytool.modules.crs_manager import convert_crs
+from config import ANALYSIS_CRS
+from config import TARGET_LAYER_CRS
+from proximitytool.modules.statistics_generator import stats
 # import path_analysis from data loader to check extension
 
 # print (check)
@@ -23,22 +26,16 @@ layers = [
     },
 ]
 
-def run_main(layers):
+def run_main(layers, analysis_crs, target_crs):
     configure_logging()
     start_logger()
     
     respond = load_data(layers)
-    clean_data(respond)
+    data = clean_data(respond, target_crs)
+    reprojected_datas = convert_crs(data, analysis_crs)
+    # print(reprojected_datas)
 
-run_main(layers)
+run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS)
+print(stats)
 
-# def func_run():
-
-#     
-#     clean_geodata(test1["data"], test1["path"])
-#     clean_geodata(test2["data"], test2["path"])
-#     # clean_geodata(test3["data"], test3["path"])
-#     clean_csv(test4["data"], test4["path"])
-
-# func_run()
 
