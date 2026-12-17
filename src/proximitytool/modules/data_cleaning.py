@@ -1,4 +1,5 @@
 import pandas as pd
+import geopandas as gpd
 from proximitytool.modules.statistics_generator import statistics
 from pathlib import Path
 import logging
@@ -11,7 +12,7 @@ def is_num(val):
     to_num = pd.to_numeric(val, errors="coerce")
     return to_num
 
-def clean_csv(data, path):
+def clean_csv(data, path, crs):
 
     lat = ["latitude", "lat", "y"]
     lon = ["longitude", "lon", "long", "x"]
@@ -53,7 +54,22 @@ def clean_csv(data, path):
     res =  report_sorter(path, data_len = len(cleaned))
     statistics(res)
     logger.info(f"Cleaned {path} Successfully data data left: {len(cleaned)}")
-    return cleaned
+
+    gpd_data = gpd.GeoDataFrame(
+        cleaned,
+        geometry = gpd.points_from_xy(
+            cleaned[lon_col],
+            cleaned[lat_col]
+        ),
+        crs=crs
+    )
+    logger.info("converted csv DataFrame to GeoDataFrame")
+    name = Path(path).stem
+    statistics({
+        "name": name,
+        "content": f"converted {name} from DataFrame to GeoDataFrame"
+    })
+    return gpd_data
 
 def report_sorter(path, data_len):
     name = Path(path).stem
@@ -74,15 +90,25 @@ def clean_geodata(data, path):
     logger.info(f"Cleaned {path} Successfully data data left: {len(duplicate)}")
     return duplicate
     
-def clean_data(datas):
+def clean_data(datas, crs):
+    data = []
     for i in datas:
         data_file = i["data"]
         file_path = i["path"]
         res = path_analysis(file_path)
         if res == ".csv":
-            clean_csv(data_file, file_path)
+            file = clean_csv(data_file, file_path, crs)
+            data.append({
+                "name": file_path,
+                "data": file
+            })
         elif res == ".shp" or res == ".gpkg":
-            clean_geodata(data_file, file_path)
+            file = clean_geodata(data_file, file_path)
+            data.append({
+                "name": file_path,
+                "data": file
+            })
         else:
             logger.error(f"{file_path} is not a supported file")
             raise ValueError(f"{file_path} is not a supported file")
+    return data
