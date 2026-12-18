@@ -4,9 +4,10 @@ from config import SOURCE_LAYER, TARGET_LAYER, NETWORK_LAYER, BOUNDARY_LAYER, AN
 from proximitytool.modules.logs_configuration import configure_logging
 from proximitytool.extras.logging_start import start_logger
 from proximitytool.modules.crs_manager import convert_crs
-from config import ANALYSIS_CRS
-from config import TARGET_LAYER_CRS
+from config import ANALYSIS_CRS, THRESHOLD_DISTANCE, TARGET_LAYER_CRS, CLIP_BOUNDARY, STUDY_AREA
 from proximitytool.modules.statistics_generator import stats
+from proximitytool.modules.buffer_generator import buffer
+from proximitytool.modules.data_cliper import clip_data
 # import path_analysis from data loader to check extension
 
 # print (check)
@@ -26,16 +27,19 @@ layers = [
     },
 ]
 
-def run_main(layers, analysis_crs, target_crs):
+def run_main(layers, analysis_crs, target_crs, buffer_dist, check, area):
     configure_logging()
     start_logger()
     
     respond = load_data(layers)
     data = clean_data(respond, target_crs)
     reprojected_datas = convert_crs(data, analysis_crs)
-    # print(reprojected_datas)
+    clipped = clip_data(reprojected_datas, check, area)
+    buffered = buffer(clipped, buffer_dist)
+    # print(f"from buffer{buffered}")
 
-run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS)
+
+run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS, THRESHOLD_DISTANCE, CLIP_BOUNDARY, STUDY_AREA)
 print(stats)
 
 

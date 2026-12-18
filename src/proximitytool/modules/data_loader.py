@@ -57,7 +57,7 @@ def report_sorter(path):
     name = Path(path).stem
     data = {
         "name": name,
-        "content": [f"File {name} Loaded with {len} {('record' if len == 1 else 'records')}"]
+        "content": f"File {name} Loaded with {len} {('record' if len == 1 else 'records')}"
     } 
     logger.info(f"File {name} Loaded with {len} {('record' if len == 1 else 'records')}")
     return data
@@ -69,21 +69,21 @@ def load_source(source_path):
     source = data_reader(source_path)["data"]
     statistics(res)
     logger.info(f"Loaded {source_path} Successfully")
-    return {"data": source, "path": source_path}
+    return {"data": source, "path": source_path, "label": "SOURCE_LAYER"}
 
 def load_boundary(boundary_path):
     res = report_sorter(boundary_path)
     boundary = data_reader(boundary_path)["data"]
     statistics(res)
     logger.info(f"Loaded {boundary_path} Successfully")
-    return {"data": boundary, "path": boundary_path}
+    return {"data": boundary, "path": boundary_path, "label": "BOUNDARY_LAYER"}
 
 def load_target(target_path):
     res = report_sorter(target_path)
     target = data_reader(target_path)["data"]
     statistics(res)
     logger.info(f"Loaded {target_path} Successfully")
-    return {"data": target, "path": target_path}
+    return {"data": target, "path": target_path, "label": "TARGET_LAYER"}
 
 def load_network(network_path):
     if network_path == None:
@@ -92,7 +92,7 @@ def load_network(network_path):
     network = data_reader(network_path)["data"]
     statistics(res)
     logger.info(f"Loaded {network_path} Successfully")
-    return {"data": network, "path": network_path}
+    return {"data": network, "path": network_path, "label": "NETWORK_LAYER"}
 
 # ".shp", ".gpkg", ".csv"
 def load_data(layers):

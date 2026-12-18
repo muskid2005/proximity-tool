@@ -95,18 +95,21 @@ def clean_data(datas, crs):
     for i in datas:
         data_file = i["data"]
         file_path = i["path"]
+        data_label =i["label"]
         res = path_analysis(file_path)
         if res == ".csv":
             file = clean_csv(data_file, file_path, crs)
             data.append({
                 "name": file_path,
-                "data": file
+                "data": file,
+                "label": data_label
             })
         elif res == ".shp" or res == ".gpkg":
             file = clean_geodata(data_file, file_path)
             data.append({
                 "name": file_path,
-                "data": file
+                "data": file,
+                "label": data_label
             })
         else:
             logger.error(f"{file_path} is not a supported file")

@@ -61,6 +61,7 @@ ProximityTool/
 │           ├── data_cleaning.py
 │           ├── data_loader.py
 │           ├── data_validation.py
+│           ├── data_cliper.py
 │           ├── crs_manager.py
 │           ├── buffer_analysis.py
 │           ├── proximity_analysis.py
