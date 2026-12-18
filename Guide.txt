@@ -22,7 +22,7 @@ The tasks are as Follows
 4. [Mustapha] Buffer Generation
 5. [Olamiposi] Building Proximity Analysis
 6. [Mustapha] Coverage Statistics
-7. [] Map Generation
+7. [Olamiposi] Map Generation
 8. [] Results Export
 9. [] Road Network Preparation
 10. [] Road Distance Analysis
