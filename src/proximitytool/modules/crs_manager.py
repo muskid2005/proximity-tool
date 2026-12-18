@@ -24,11 +24,15 @@ def convert_crs(data, epsg):
     for i in data:
         name = Path(i["name"]).stem
         projected_crs = i["data"].to_crs(epsg)
-        projceted_datas.append(projected_crs)
+        projceted_datas.append({
+            "name": i["name"],
+            "data": projected_crs,
+            "label": i["label"]
+        })
         statistics({
             "name": name,
-            "content": f"{name} has been converted to EPSG:{epsg}"
+            "content": f"{name} has been converted to {epsg}"
         })
-        logger.info(f"successfully converted {name} to EPSG:{epsg}")
+        logger.info(f"successfully converted {name} to {epsg}")
 
     return projceted_datas

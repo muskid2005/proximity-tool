@@ -10,6 +10,6 @@ def statistics(data):
     else:
         stats[name] = {
             "name": name,
-            "content": data["content"]
+            "content": [data["content"]]
         } 
         
