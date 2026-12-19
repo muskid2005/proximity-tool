@@ -27,7 +27,6 @@ def generate_map(
     layer,
     proximity_results,
     threshold_distance,
-    output_path="outputs/maps/proximity_map.png",
     study_area="Study Area"
 ):
     """
@@ -61,7 +60,7 @@ def generate_map(
 
     target_layer = None
     boundary_layer = None
-
+    output_path= f"outputs/maps/{study_area}_proximity_map.png"
     # Retrieve facilities and study area boundary.
     for item in layer:
 
