@@ -65,6 +65,7 @@ def generate_map(
 
     target_layer = None
     boundary_layer = None
+    network_layer = None
 
     # Retrieve facility and boundary layers.
     for item in layer:
@@ -74,6 +75,9 @@ def generate_map(
 
         elif item["label"] == "BOUNDARY_LAYER":
             boundary_layer = item["data"]
+
+        elif item["label"] == "NETWORK_LAYER":
+            network_layer = item["data"]
 
     # Validate the analysis results.
     if not isinstance(proximity_results, gpd.GeoDataFrame):
@@ -251,6 +255,21 @@ def generate_map(
             zorder=2
         )
 
+        # Plot network Layer if available.
+        if network_layer is not None and not network_layer.empty:
+    
+            # Match the map's CRS.
+            if network_layer.crs != target_layer.crs:
+                network_layer = network_layer.to_crs(target_layer.crs)
+    
+            network_layer.plot(
+                ax=ax,
+                color="#777777",
+                linewidth=0.6,
+                alpha=0.8,
+                zorder=3
+            )
+
     # Plot buildings within reach.
     if not within_reach.empty:
 
@@ -260,7 +279,7 @@ def generate_map(
             edgecolor="#145a32",
             markersize=20,
             linewidth=0.3,
-            zorder=3
+            zorder=4
         )
 
     # Plot buildings beyond reach.
@@ -272,7 +291,7 @@ def generate_map(
             edgecolor="#922b21",
             markersize=20,
             linewidth=0.3,
-            zorder=4
+            zorder=5
         )
 
     # Plot facility locations.
@@ -283,7 +302,7 @@ def generate_map(
         markersize=65,
         edgecolor="white",
         linewidth=0.8,
-        zorder=5
+        zorder=6
     )
 
     # ==========================================
@@ -631,6 +650,17 @@ def generate_map(
         color="#888888",
         linewidth=0.8
     )
+
+    if network_layer is not None and not network_layer.empty:
+
+        legend_items.append(
+            Line2D(
+                [0], [0],
+                color="#777777",
+                linewidth=1.5,
+                label="Network Layer"
+            )
+        )
 
     # ==========================================
     # COVERAGE STATISTICS
