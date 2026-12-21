@@ -32,22 +32,38 @@ def clip_boundary(data, check, area):
         raise ValueError("Invalid input for CLIP_BOUNDARY. Please use 'yes' or 'no'.")
 
 def clip_data(data, check, area):
+    if check.lower() == "no":
+        return data
     boundary = clip_boundary(data, check, area)
     filtered_data = []
     filtered_data.append(boundary)
     for i in data:
         if i["label"] == "NETWORK_LAYER":
-            roads_filtered = i["data"].loc[i["data"].intersects(boundary["data"].geometry.iloc[0])]
+
+            layer = i["data"]
+
+            boundary_geometry = boundary["data"].geometry.unary_union
+
+            roads_filtered = gpd.clip(
+                layer,
+                boundary_geometry
+            )
+
             filtered_data.append({
-                 "name": i["name"],
-                 "data": roads_filtered,
-                 "label": i["label"]
+                "name": i["name"],
+                "data": roads_filtered,
+                "label": i["label"]
             })
+
             statistics({
                 "name": "clip",
                 "content": f"{len(roads_filtered)} network features within the boundary area: {area}"
             })
-            logger.info(f"Clipped the network area to fit the boundary area: {area}")
+
+            logger.info(
+                f"Clipped the network data to fit the boundary area: {area}"
+            )
+
         elif i["label"] == "SOURCE_LAYER":
             source_filtered = gpd.clip(i["data"], boundary["data"].geometry)
             filtered_data.append({
@@ -55,6 +71,7 @@ def clip_data(data, check, area):
                     "data": source_filtered,
                     "label": i["label"]
             })
+
             statistics({
                 "name": "clip",
                 "content": f"{len(source_filtered)} source features within the boundary area: {area}"

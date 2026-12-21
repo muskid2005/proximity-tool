@@ -1,6 +1,7 @@
 from proximitytool.modules.data_loader import load_data
 from proximitytool.modules.data_cleaning import clean_data
-from config import SOURCE_LAYER, TARGET_LAYER, NETWORK_LAYER, BOUNDARY_LAYER, ANALYSIS_CRS, THRESHOLD_DISTANCE
+from config import SOURCE_LAYER, TARGET_LAYER, NETWORK_LAYER, BOUNDARY_LAYER, ANALYSIS_CRS, THRESHOLD_DISTANCE, OUTPUT_FORMAT
+from proximitytool.modules.export_results import export_results
 from proximitytool.modules.logs_configuration import configure_logging
 from proximitytool.extras.logging_start import start_logger
 from proximitytool.modules.crs_manager import convert_crs
@@ -29,7 +30,7 @@ layers = [
     },
 ]
 
-def run_main(layers, analysis_crs, target_crs, buffer_dist, check, area):
+def run_main(layers, analysis_crs, target_crs, buffer_dist, check, area, output_format):
     configure_logging()
     start_logger()
     
@@ -39,11 +40,12 @@ def run_main(layers, analysis_crs, target_crs, buffer_dist, check, area):
     clipped = clip_data(reprojected_datas, check, area)
     proximity = building_proximity(clipped, buffer_dist)
     generate_map(clipped, proximity, buffer_dist, area)
+    export_results(stats, area, output_format)
     # buffered = buffer(clipped, buffer_dist)
     # print(f"from buffer{buffered}")
 
 
-run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS, THRESHOLD_DISTANCE, CLIP_BOUNDARY, STUDY_AREA)
-print(stats)
+run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS, THRESHOLD_DISTANCE, CLIP_BOUNDARY, STUDY_AREA, OUTPUT_FORMAT)
+# print(stats)
 
 
