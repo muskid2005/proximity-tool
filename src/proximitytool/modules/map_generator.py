@@ -2,8 +2,8 @@
 """
 Map Generation Module.
 
-Generates and saves a PNG map showing building proximity
-and facility coverage analysis results.
+Generates a professional GIS cartographic layout showing
+building proximity and facility coverage analysis.
 
 Contributor: Olaribigbe Olamiposi
 Task 7: Map Generation
@@ -16,7 +16,8 @@ from pathlib import Path
 import geopandas as gpd
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
+from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
 
 
@@ -28,33 +29,13 @@ def generate_map(
     proximity_results,
     threshold_distance,
     output_path="outputs/maps/proximity_map.png",
-    study_area="Study Area"
+    study_area="Study Area",
+    data_source="Supplied analysis layers"
 ):
     """
-    Generate a PNG map of building proximity results.
+    Generate a professional PNG map of proximity analysis.
 
-    Parameters
-    ----------
-    layer : list
-        Prepared layer dictionaries containing facility
-        and optional boundary layers.
-
-    proximity_results : geopandas.GeoDataFrame
-        Results returned by building_proximity().
-
-    threshold_distance : float
-        Facility coverage distance in metres.
-
-    output_path : str
-        Destination of the generated PNG map.
-
-    study_area : str
-        Name of the study area.
-
-    Returns
-    -------
-    pathlib.Path
-        Path to the saved PNG map.
+    Returns the path to the generated PNG file.
     """
 
     logger.info("Starting map generation")
@@ -62,7 +43,7 @@ def generate_map(
     target_layer = None
     boundary_layer = None
 
-    # Retrieve facilities and study area boundary.
+    # Retrieve facility and boundary layers.
     for item in layer:
 
         if item["label"] == "TARGET_LAYER":
@@ -71,7 +52,7 @@ def generate_map(
         elif item["label"] == "BOUNDARY_LAYER":
             boundary_layer = item["data"]
 
-    # Validate analysis results.
+    # Validate the analysis results.
     if not isinstance(proximity_results, gpd.GeoDataFrame):
         raise ValueError("Invalid proximity analysis results")
 
@@ -98,18 +79,18 @@ def generate_map(
         )
 
     if proximity_results["within_reach"].isna().any():
-        raise ValueError("Coverage classifications contain missing values")
+        raise ValueError("Missing coverage classifications")
 
     if not proximity_results["within_reach"].isin([True, False]).all():
-        raise ValueError("Invalid building coverage classifications")
+        raise ValueError("Invalid coverage classifications")
 
-    # Validate the distance threshold.
+    # Validate the threshold distance.
     threshold_distance = float(threshold_distance)
 
     if not math.isfinite(threshold_distance) or threshold_distance < 0:
         raise ValueError("Invalid threshold distance")
 
-    # Validate the CRS.
+    # Validate coordinate reference systems.
     if proximity_results.crs is None or target_layer.crs is None:
         raise ValueError("Map layers must have a defined CRS")
 
@@ -124,13 +105,16 @@ def generate_map(
     ):
         raise ValueError("Map CRS must use metres")
 
-    # Ensure matching coordinate systems.
+    # Match coordinate reference systems.
     if target_layer.crs != proximity_results.crs:
         target_layer = target_layer.to_crs(
             proximity_results.crs
         )
 
     if boundary_layer is not None:
+
+        if not isinstance(boundary_layer, gpd.GeoDataFrame):
+            raise ValueError("Invalid boundary layer")
 
         if boundary_layer.crs is None:
             raise ValueError("Boundary layer has no CRS")
@@ -139,6 +123,11 @@ def generate_map(
             boundary_layer = boundary_layer.to_crs(
                 proximity_results.crs
             )
+
+    has_boundary = (
+        boundary_layer is not None
+        and not boundary_layer.empty
+    )
 
     # Separate covered and uncovered buildings.
     within_reach = proximity_results[
@@ -149,6 +138,7 @@ def generate_map(
         proximity_results["within_reach"] == False
     ]
 
+    # Calculate map summary statistics.
     total_buildings = len(proximity_results)
     within_count = len(within_reach)
     beyond_count = len(beyond_reach)
@@ -157,7 +147,7 @@ def generate_map(
         within_count / total_buildings * 100
     )
 
-    # Create the output folder.
+    # Prepare the output directory.
     output_path = Path(output_path)
 
     if output_path.suffix.lower() != ".png":
@@ -168,24 +158,42 @@ def generate_map(
         exist_ok=True
     )
 
-    # Create the map figure.
-    fig = Figure(figsize=(12, 10))
-    ax = fig.subplots()
+    # Map colours.
+    GREEN = "#238443"
+    RED = "#cb3737"
+    BLUE = "#174a8b"
+    BUFFER = "#9ecae1"
+    BOUNDARY = "#eeeeee"
+    DARK = "#183b32"
 
-    ax.set_facecolor("#f5f5f5")
+    # Create the landscape map layout.
+    fig = Figure(
+        figsize=(14, 10),
+        facecolor="white"
+    )
+
+    # ==========================================
+    # MAIN MAP
+    # ==========================================
+
+    ax = fig.add_axes([
+        0.075, 0.12, 0.615, 0.74
+    ])
+
+    ax.set_facecolor("#fafafa")
 
     # Plot the study area boundary.
-    if boundary_layer is not None and not boundary_layer.empty:
+    if has_boundary:
 
         boundary_layer.plot(
             ax=ax,
-            facecolor="#eeeeee",
-            edgecolor="#333333",
-            linewidth=1.2,
+            facecolor=BOUNDARY,
+            edgecolor=DARK,
+            linewidth=1.5,
             zorder=1
         )
 
-    # Create a visual coverage buffer for the map.
+    # Generate buffers for visualisation.
     if threshold_distance > 0:
 
         coverage = gpd.GeoDataFrame(
@@ -197,10 +205,10 @@ def generate_map(
 
         coverage.plot(
             ax=ax,
-            color="#90caf9",
-            edgecolor="#1976d2",
-            alpha=0.25,
+            facecolor=BUFFER,
+            edgecolor="#3182bd",
             linewidth=0.8,
+            alpha=0.45,
             zorder=2
         )
 
@@ -209,10 +217,10 @@ def generate_map(
 
         within_reach.plot(
             ax=ax,
-            color="#2e7d32",
-            edgecolor="#1b5e20",
+            color=GREEN,
+            edgecolor="#145a32",
+            markersize=20,
             linewidth=0.3,
-            markersize=15,
             zorder=3
         )
 
@@ -221,133 +229,110 @@ def generate_map(
 
         beyond_reach.plot(
             ax=ax,
-            color="#d32f2f",
-            edgecolor="#b71c1c",
+            color=RED,
+            edgecolor="#922b21",
+            markersize=20,
             linewidth=0.3,
-            markersize=15,
             zorder=4
         )
 
     # Plot facility locations.
     target_layer.plot(
         ax=ax,
-        color="#1565c0",
+        color=BLUE,
         marker="^",
-        markersize=60,
+        markersize=65,
         edgecolor="white",
-        linewidth=0.7,
+        linewidth=0.8,
         zorder=5
     )
 
-    # Add the map title.
-    ax.set_title(
-        f"Building Proximity and Facility Coverage Analysis\n"
-        f"{study_area.title()} | "
-        f"{threshold_distance:g} m Coverage Distance",
-        fontsize=16,
-        fontweight="bold",
-        pad=20
-    )
-
-    # Create the legend.
-    legend_items = [
-        Patch(
-            facecolor="#2e7d32",
-            label="Buildings Within Reach"
-        ),
-        Patch(
-            facecolor="#d32f2f",
-            label="Buildings Beyond Reach"
-        ),
-        Line2D(
-            [0],
-            [0],
-            marker="^",
-            color="none",
-            markerfacecolor="#1565c0",
-            markeredgecolor="white",
-            markersize=10,
-            label="Facilities"
-        )
-    ]
-
-    if threshold_distance > 0:
-
-        legend_items.append(
-            Patch(
-                facecolor="#90caf9",
-                edgecolor="#1976d2",
-                alpha=0.5,
-                label=f"{threshold_distance:g} m Coverage Buffer"
-            )
-        )
-
-    if boundary_layer is not None and not boundary_layer.empty:
-
-        legend_items.append(
-            Patch(
-                facecolor="#eeeeee",
-                edgecolor="#333333",
-                label="Study Area Boundary"
-            )
-        )
-
-    ax.legend(
-        handles=legend_items,
-        loc="lower left",
-        title="Legend",
-        fontsize=10,
-        frameon=True
-    )
-
-    # Add analysis statistics.
-    summary = (
-        f"Total Buildings: {total_buildings:,}\n"
-        f"Within Reach: {within_count:,}\n"
-        f"Beyond Reach: {beyond_count:,}\n"
-        f"Coverage: {coverage_percentage:.1f}%"
-    )
-
-    ax.text(
-        0.02,
-        0.98,
-        summary,
-        transform=ax.transAxes,
-        fontsize=10,
-        verticalalignment="top",
-        bbox={
-            "boxstyle": "round",
-            "facecolor": "white",
-            "edgecolor": "#555555",
-            "alpha": 0.95
-        },
-        zorder=10
-    )
-
-    # Add a grid north arrow.
-    ax.annotate(
-        "N",
-        xy=(0.95, 0.96),
-        xytext=(0.95, 0.86),
-        xycoords="axes fraction",
-        textcoords="axes fraction",
-        arrowprops={
-            "facecolor": "black",
-            "edgecolor": "black",
-            "width": 4,
-            "headwidth": 12
-        },
-        ha="center",
-        va="center",
-        fontsize=14,
-        fontweight="bold"
-    )
-
-    # Calculate an appropriate scale bar length.
+    # Fit the map extent to the layout while
+    # preserving the correct geographic proportions.
     xmin, xmax = ax.get_xlim()
-    map_width = xmax - xmin
+    ymin, ymax = ax.get_ylim()
 
-    desired_length = map_width / 5
+    width = xmax - xmin
+    height = ymax - ymin
+
+    centre_x = (xmin + xmax) / 2
+    centre_y = (ymin + ymax) / 2
+
+    layout_ratio = (14 * 0.615) / (10 * 0.74)
+
+    if width / height > layout_ratio:
+        height = width / layout_ratio
+    else:
+        width = height * layout_ratio
+
+    ax.set_xlim(
+        centre_x - width / 2,
+        centre_x + width / 2
+    )
+
+    ax.set_ylim(
+        centre_y - height / 2,
+        centre_y + height / 2
+    )
+
+    ax.set_aspect("equal", adjustable="box")
+
+    # Add projected coordinate grid.
+    ax.xaxis.set_major_locator(
+        MaxNLocator(nbins=5)
+    )
+
+    ax.yaxis.set_major_locator(
+        MaxNLocator(nbins=6)
+    )
+
+    ax.xaxis.set_major_formatter(
+        StrMethodFormatter("{x:,.0f}")
+    )
+
+    ax.yaxis.set_major_formatter(
+        StrMethodFormatter("{x:,.0f}")
+    )
+
+    ax.grid(
+        True,
+        color="#aaaaaa",
+        linewidth=0.5,
+        linestyle="-",
+        alpha=0.55
+    )
+
+    ax.tick_params(
+        axis="both",
+        labelsize=8,
+        top=True,
+        right=True,
+        direction="out"
+    )
+
+    ax.set_xlabel(
+        "Easting (m)",
+        fontsize=9
+    )
+
+    ax.set_ylabel(
+        "Northing (m)",
+        fontsize=9
+    )
+
+    # Main map frame.
+    for spine in ax.spines.values():
+        spine.set_visible(True)
+        spine.set_color("#222222")
+        spine.set_linewidth(1.2)
+
+    # ==========================================
+    # SCALE BAR
+    # ==========================================
+
+    xmin, xmax = ax.get_xlim()
+
+    desired_length = (xmax - xmin) / 5
 
     if desired_length > 0:
 
@@ -371,33 +356,348 @@ def generate_map(
             scale_length,
             scale_label,
             "lower right",
-            pad=0.6,
+            pad=0.7,
             color="black",
-            frameon=True
+            frameon=True,
+            size_vertical=height * 0.004
         )
 
         ax.add_artist(scale_bar)
 
-    # Complete the map layout.
-    ax.set_aspect("equal")
-    ax.set_axis_off()
+    # ==========================================
+    # RIGHT INFORMATION PANEL
+    # ==========================================
 
-    fig.text(
-        0.5,
-        0.03,
-        f"GeoDev Lab Africa | Pod 5 | "
-        f"CRS: {proximity_results.crs.to_string()}\n"
-        f"Straight-line proximity analysis | Grid north",
+    panel = fig.add_axes([
+        0.72, 0.12, 0.245, 0.74
+    ])
+
+    panel.set_xlim(0, 1)
+    panel.set_ylim(0, 1)
+
+    panel.set_xticks([])
+    panel.set_yticks([])
+
+    panel.set_facecolor("white")
+
+    for spine in panel.spines.values():
+        spine.set_color("#222222")
+        spine.set_linewidth(1.2)
+
+    # Project branding.
+    panel.text(
+        0.5, 0.96,
+        "GeoReach NG",
+        fontsize=18,
+        fontweight="bold",
+        color=DARK,
         ha="center",
-        fontsize=9,
-        color="#555555"
+        va="center"
     )
 
-    # Export the final PNG map.
+    panel.text(
+        0.5, 0.91,
+        "PROXIMITY ANALYSIS TOOL",
+        fontsize=10,
+        fontweight="bold",
+        ha="center"
+    )
+
+    panel.text(
+        0.5, 0.87,
+        "GeoDev Lab Africa | Pod 5",
+        fontsize=9,
+        ha="center"
+    )
+
+    # ==========================================
+    # COMPASS / GRID NORTH
+    # ==========================================
+
+    panel.text(
+        0.5, 0.82,
+        "N",
+        ha="center",
+        fontsize=13,
+        fontweight="bold"
+    )
+
+    panel.annotate(
+        "",
+        xy=(0.5, 0.81),
+        xytext=(0.5, 0.745),
+        arrowprops={
+            "facecolor": "black",
+            "edgecolor": "black",
+            "width": 5,
+            "headwidth": 15
+        }
+    )
+
+    panel.text(
+        0.5, 0.715,
+        "Grid North",
+        fontsize=8,
+        ha="center"
+    )
+
+    panel.axhline(
+        0.695,
+        color="#888888",
+        linewidth=0.8
+    )
+
+    # ==========================================
+    # STUDY AREA OVERVIEW INSET
+    # ==========================================
+
+    overview_title = (
+        "STUDY AREA OVERVIEW"
+        if has_boundary
+        else "FACILITY OVERVIEW"
+    )
+
+    panel.text(
+        0.5, 0.672,
+        overview_title,
+        fontsize=10,
+        fontweight="bold",
+        ha="center"
+    )
+
+    inset = panel.inset_axes([
+        0.08, 0.49, 0.84, 0.16
+    ])
+
+    inset.set_facecolor("#fafafa")
+
+    if has_boundary:
+
+        boundary_layer.plot(
+            ax=inset,
+            facecolor="#a8c4b5",
+            edgecolor=DARK,
+            linewidth=0.8
+        )
+
+    target_layer.plot(
+        ax=inset,
+        color=BLUE,
+        marker="^",
+        markersize=10,
+        zorder=2
+    )
+
+    inset.set_aspect("equal")
+inset.set_xticks([])
+inset.set_yticks([])
+inset.set_xlabel("")
+inset.set_ylabel("")
+
+    for spine in inset.spines.values():
+        spine.set_color("#555555")
+        spine.set_linewidth(0.8)
+
+    panel.axhline(
+        0.47,
+        color="#888888",
+        linewidth=0.8
+    )
+
+    # ==========================================
+    # MAP LEGEND
+    # ==========================================
+
+    panel.text(
+        0.5, 0.445,
+        "LEGEND",
+        ha="center",
+        fontsize=11,
+        fontweight="bold"
+    )
+
+    legend_items = [
+
+        Patch(
+            facecolor=GREEN,
+            label="Buildings Within Reach"
+        ),
+
+        Patch(
+            facecolor=RED,
+            label="Buildings Beyond Reach"
+        ),
+
+        Line2D(
+            [0], [0],
+            marker="^",
+            linestyle="none",
+            markerfacecolor=BLUE,
+            markeredgecolor=BLUE,
+            markersize=8,
+            label="Facilities"
+        )
+    ]
+
+    if threshold_distance > 0:
+
+        legend_items.append(
+            Patch(
+                facecolor=BUFFER,
+                edgecolor="#3182bd",
+                label=f"{threshold_distance:g} m Coverage Buffer"
+            )
+        )
+
+    if has_boundary:
+
+        legend_items.append(
+            Patch(
+                facecolor=BOUNDARY,
+                edgecolor=DARK,
+                label="Study Area Boundary"
+            )
+        )
+
+    panel.legend(
+        handles=legend_items,
+        loc="upper left",
+        bbox_to_anchor=(0.035, 0.43),
+        fontsize=9,
+        frameon=False,
+        labelspacing=0.55
+    )
+
+    panel.axhline(
+        0.235,
+        color="#888888",
+        linewidth=0.8
+    )
+
+    # ==========================================
+    # COVERAGE STATISTICS
+    # ==========================================
+
+    panel.text(
+        0.5, 0.208,
+        "COVERAGE SUMMARY",
+        ha="center",
+        fontsize=11,
+        fontweight="bold"
+    )
+
+    summary_rows = [
+        ("Total Buildings", total_buildings),
+        ("Total Facilities", len(target_layer)),
+        ("Within Reach", within_count),
+        ("Beyond Reach", beyond_count)
+    ]
+
+    for i, (label, value) in enumerate(summary_rows):
+
+        position = 0.174 - (i * 0.033)
+
+        panel.text(
+            0.08,
+            position,
+            label,
+            fontsize=9.5,
+            ha="left"
+        )
+
+        panel.text(
+            0.92,
+            position,
+            f"{value:,}",
+            fontsize=9.5,
+            fontweight="bold",
+            ha="right"
+        )
+
+    panel.text(
+        0.5, 0.025,
+        f"Coverage: {coverage_percentage:.1f}%",
+        fontsize=12,
+        fontweight="bold",
+        color=GREEN,
+        ha="center"
+    )
+
+    # ==========================================
+    # MAIN MAP TITLE
+    # ==========================================
+
+    fig.text(
+        0.5, 0.945,
+        "BUILDING PROXIMITY AND FACILITY COVERAGE",
+        fontsize=20,
+        fontweight="bold",
+        color=DARK,
+        ha="center"
+    )
+
+    fig.text(
+        0.5, 0.905,
+        f"{study_area.title()} | "
+        f"{threshold_distance:g} m Coverage Distance",
+        fontsize=12,
+        color="#444444",
+        ha="center"
+    )
+
+    # ==========================================
+    # MAP FOOTER
+    # ==========================================
+
+    fig.text(
+        0.04, 0.055,
+        "Created by: GeoDev Lab Africa — Pod 5",
+        fontsize=9,
+        fontweight="bold",
+        ha="left"
+    )
+
+    fig.text(
+        0.04, 0.035,
+        f"Data Source: {data_source}",
+        fontsize=8,
+        ha="left"
+    )
+
+    fig.text(
+        0.96, 0.055,
+        f"CRS: {proximity_results.crs.to_string()}",
+        fontsize=9,
+        ha="right"
+    )
+
+    fig.text(
+        0.96, 0.035,
+        "Straight-line Proximity Analysis",
+        fontsize=8,
+        ha="right"
+    )
+
+    # Outer cartographic frame.
+    outer_frame = Rectangle(
+        (0.012, 0.012),
+        0.976,
+        0.976,
+        transform=fig.transFigure,
+        fill=False,
+        edgecolor="#222222",
+        linewidth=1.4
+    )
+
+    fig.add_artist(outer_frame)
+
+    # ==========================================
+    # EXPORT FINAL MAP
+    # ==========================================
+
     fig.savefig(
         output_path,
         dpi=300,
-        bbox_inches="tight",
         facecolor="white"
     )
 
