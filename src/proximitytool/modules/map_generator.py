@@ -28,14 +28,37 @@ def generate_map(
     layer,
     proximity_results,
     threshold_distance,
-    output_path="outputs/maps/proximity_map.png",
     study_area="Study Area",
+    output_path=None,
     data_source="Supplied analysis layers"
 ):
     """
     Generate a professional PNG map of proximity analysis.
 
-    Returns the path to the generated PNG file.
+    Parameters
+    ----------
+    layer : list
+        Prepared geographic layer dictionaries.
+
+    proximity_results : geopandas.GeoDataFrame
+        Results returned by building_proximity().
+
+    threshold_distance : float
+        Coverage distance in metres.
+
+    study_area : str
+        Name of the study area.
+
+    output_path : str or Path, optional
+        Custom destination for the PNG map.
+
+    data_source : str
+        Description of the input data source.
+
+    Returns
+    -------
+    pathlib.Path
+        Path to the generated PNG map.
     """
 
     logger.info("Starting map generation")
@@ -107,6 +130,7 @@ def generate_map(
 
     # Match coordinate reference systems.
     if target_layer.crs != proximity_results.crs:
+
         target_layer = target_layer.to_crs(
             proximity_results.crs
         )
@@ -120,6 +144,7 @@ def generate_map(
             raise ValueError("Boundary layer has no CRS")
 
         if boundary_layer.crs != proximity_results.crs:
+
             boundary_layer = boundary_layer.to_crs(
                 proximity_results.crs
             )
@@ -147,7 +172,18 @@ def generate_map(
         within_count / total_buildings * 100
     )
 
-    # Prepare the output directory.
+    # ==========================================
+    # OUTPUT DIRECTORY AND FILE NAMING
+    # ==========================================
+
+    # Use Mustapha's automatic study-area filename
+    # unless a custom output path is provided.
+    if output_path is None:
+
+        output_path = (
+            f"outputs/maps/{study_area}_proximity_map.png"
+        )
+
     output_path = Path(output_path)
 
     if output_path.suffix.lower() != ".png":
@@ -158,7 +194,10 @@ def generate_map(
         exist_ok=True
     )
 
-    # Map colours.
+    # ==========================================
+    # MAP COLOURS
+    # ==========================================
+
     GREEN = "#238443"
     RED = "#cb3737"
     BLUE = "#174a8b"
@@ -166,7 +205,7 @@ def generate_map(
     BOUNDARY = "#eeeeee"
     DARK = "#183b32"
 
-    # Create the landscape map layout.
+    # Create landscape map layout.
     fig = Figure(
         figsize=(14, 10),
         facecolor="white"
@@ -182,7 +221,7 @@ def generate_map(
 
     ax.set_facecolor("#fafafa")
 
-    # Plot the study area boundary.
+    # Plot study area boundary.
     if has_boundary:
 
         boundary_layer.plot(
@@ -193,7 +232,7 @@ def generate_map(
             zorder=1
         )
 
-    # Generate buffers for visualisation.
+    # Generate coverage buffers for visualisation.
     if threshold_distance > 0:
 
         coverage = gpd.GeoDataFrame(
@@ -247,21 +286,26 @@ def generate_map(
         zorder=5
     )
 
-    # Fit the map extent to the layout while
-    # preserving the correct geographic proportions.
+    # ==========================================
+    # MAP EXTENT AND COORDINATE GRID
+    # ==========================================
+
     xmin, xmax = ax.get_xlim()
     ymin, ymax = ax.get_ylim()
 
-    width = xmax - xmin
-    height = ymax - ymin
+    width = max(xmax - xmin, 1.0)
+    height = max(ymax - ymin, 1.0)
 
     centre_x = (xmin + xmax) / 2
     centre_y = (ymin + ymax) / 2
 
-    layout_ratio = (14 * 0.615) / (10 * 0.74)
+    layout_ratio = (
+        (14 * 0.615) / (10 * 0.74)
+    )
 
     if width / height > layout_ratio:
         height = width / layout_ratio
+
     else:
         width = height * layout_ratio
 
@@ -275,9 +319,11 @@ def generate_map(
         centre_y + height / 2
     )
 
-    ax.set_aspect("equal", adjustable="box")
+    ax.set_aspect(
+        "equal",
+        adjustable="box"
+    )
 
-    # Add projected coordinate grid.
     ax.xaxis.set_major_locator(
         MaxNLocator(nbins=5)
     )
@@ -322,6 +368,7 @@ def generate_map(
 
     # Main map frame.
     for spine in ax.spines.values():
+
         spine.set_visible(True)
         spine.set_color("#222222")
         spine.set_linewidth(1.2)
@@ -332,7 +379,9 @@ def generate_map(
 
     xmin, xmax = ax.get_xlim()
 
-    desired_length = (xmax - xmin) / 5
+    desired_length = (
+        (xmax - xmin) / 5
+    )
 
     if desired_length > 0:
 
@@ -347,9 +396,16 @@ def generate_map(
         )
 
         if scale_length >= 1000:
-            scale_label = f"{scale_length / 1000:g} km"
+
+            scale_label = (
+                f"{scale_length / 1000:g} km"
+            )
+
         else:
-            scale_label = f"{scale_length:g} m"
+
+            scale_label = (
+                f"{scale_length:g} m"
+            )
 
         scale_bar = AnchoredSizeBar(
             ax.transData,
@@ -377,10 +433,10 @@ def generate_map(
 
     panel.set_xticks([])
     panel.set_yticks([])
-
     panel.set_facecolor("white")
 
     for spine in panel.spines.values():
+
         spine.set_color("#222222")
         spine.set_linewidth(1.2)
 
@@ -411,7 +467,7 @@ def generate_map(
     )
 
     # ==========================================
-    # COMPASS / GRID NORTH
+    # NORTH ARROW
     # ==========================================
 
     panel.text(
@@ -448,7 +504,7 @@ def generate_map(
     )
 
     # ==========================================
-    # STUDY AREA OVERVIEW INSET
+    # STUDY AREA OVERVIEW
     # ==========================================
 
     overview_title = (
@@ -488,6 +544,7 @@ def generate_map(
         zorder=2
     )
 
+    # Remove unnecessary inset coordinate labels.
     inset.set_aspect("equal")
     inset.set_xticks([])
     inset.set_yticks([])
@@ -495,6 +552,7 @@ def generate_map(
     inset.set_ylabel("")
 
     for spine in inset.spines.values():
+
         spine.set_color("#555555")
         spine.set_linewidth(0.8)
 
@@ -624,7 +682,7 @@ def generate_map(
     )
 
     # ==========================================
-    # MAIN MAP TITLE
+    # MAP TITLE
     # ==========================================
 
     fig.text(
@@ -651,7 +709,7 @@ def generate_map(
 
     fig.text(
         0.04, 0.055,
-        "Created by: GeoDev Lab Africa — Pod 5",
+        "Created by: GeoDev Lab Africa - Pod 5",
         fontsize=9,
         fontweight="bold",
         ha="left"
@@ -678,7 +736,10 @@ def generate_map(
         ha="right"
     )
 
-    # Outer cartographic frame.
+    # ==========================================
+    # OUTER CARTOGRAPHIC FRAME
+    # ==========================================
+
     outer_frame = Rectangle(
         (0.012, 0.012),
         0.976,
