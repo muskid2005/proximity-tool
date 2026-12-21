@@ -489,10 +489,10 @@ def generate_map(
     )
 
     inset.set_aspect("equal")
-inset.set_xticks([])
-inset.set_yticks([])
-inset.set_xlabel("")
-inset.set_ylabel("")
+    inset.set_xticks([])
+    inset.set_yticks([])
+    inset.set_xlabel("")
+    inset.set_ylabel("")
 
     for spine in inset.spines.values():
         spine.set_color("#555555")
