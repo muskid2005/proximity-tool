@@ -6,7 +6,7 @@ SOURCE_LAYER = "data/buildings_ogbomosho_north.gpkg" # building layer
 TARGET_LAYER = "data/GRID3_NGA_health_facility_v3_0_-1424872455449557578.csv" # facilities layer: mosque, church hospitals etc 
 TARGET_LAYER_CRS = "EPSG:4326"
 
-NETWORK_LAYER = "data/ogbomosho_north_road.gpkg" # road layer, water layer etc
+NETWORK_LAYER = "data/ogbomosho_north_roads.gpkg" # road layer, water layer etc
 # NETWORK_LAYER = None # road layer, water layer etc
 
 CLIP_BOUNDARY = "yes" # if your data exceed your study area you can clip to a specific area

@@ -7,13 +7,12 @@ from proximitytool.extras.logging_start import start_logger
 from proximitytool.modules.crs_manager import convert_crs
 from config import ANALYSIS_CRS, THRESHOLD_DISTANCE, TARGET_LAYER_CRS, CLIP_BOUNDARY, STUDY_AREA
 from proximitytool.modules.statistics_generator import stats
-# from proximitytool.modules.buffer_generator import buffer
 from proximitytool.modules.proximity_analysis import building_proximity
 from proximitytool.modules.data_cliper import clip_data
 from proximitytool.modules.map_generator import generate_map
-# import path_analysis from data loader to check extension
+from proximitytool.modules.road_network import road_analysis
+from proximitytool.modules.road_distance_analysis import road_distance_analysis
 
-# print (check)
 
 layers = [
     {"layer": "source",
@@ -39,13 +38,13 @@ def run_main(layers, analysis_crs, target_crs, buffer_dist, check, area, output_
     reprojected_datas = convert_crs(data, analysis_crs)
     clipped = clip_data(reprojected_datas, check, area)
     proximity = building_proximity(clipped, buffer_dist)
+    road_ana= road_analysis(clipped)
+    road_distance_analysis(road_ana, buffer_dist)
     generate_map(clipped, proximity, buffer_dist, area)
     export_results(stats, area, output_format)
-    # buffered = buffer(clipped, buffer_dist)
-    # print(f"from buffer{buffered}")
 
 
 run_main(layers, ANALYSIS_CRS, TARGET_LAYER_CRS, THRESHOLD_DISTANCE, CLIP_BOUNDARY, STUDY_AREA, OUTPUT_FORMAT)
-# print(stats)
+
 
 
