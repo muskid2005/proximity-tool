@@ -66,7 +66,7 @@ def clean_csv(data, path, crs):
     logger.info("converted csv DataFrame to GeoDataFrame")
     name = Path(path).stem
     statistics({
-        "name": name,
+        "name": "data_used",
         "content": f"converted {name} from DataFrame to GeoDataFrame"
     })
     return gpd_data
@@ -74,7 +74,7 @@ def clean_csv(data, path, crs):
 def report_sorter(path, data_len):
     name = Path(path).stem
     data = {
-        "name": name,
+        "name": "data_used",
         "content": f"cleaned {name} final record count is: {data_len}"
     } 
     return data

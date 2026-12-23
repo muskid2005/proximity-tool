@@ -56,7 +56,7 @@ def report_sorter(path):
     len = data_reader(path)["length"]
     name = Path(path).stem
     data = {
-        "name": name,
+        "name": "data_used",
         "content": f"File {name} Loaded with {len} {('record' if len == 1 else 'records')}"
     } 
     logger.info(f"File {name} Loaded with {len} {('record' if len == 1 else 'records')}")

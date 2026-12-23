@@ -558,58 +558,65 @@ def find_facilities_within(graph, facilities, access_mapping, distance):
     return within
 
 
-def summarise_results(result_gdf, facilities, access_mapping, distance):
-    """Build the statistics messages for the user."""
+def summarise_results(result_gdf, facilities, access_mapping, distance, crs):
 
     total = len(result_gdf)
-    reachable = result_gdf["reachable"]
-    within = result_gdf["within_distance"]
+    within = int(result_gdf["within_distance"].sum())
+    no_route = int((result_gdf["reachable"] == False).sum())
+    outside = total - within - no_route
 
-    within_count = int(within.sum())
-    no_route = int((~reachable).sum())
-    outside = total - within_count - no_route
+    statistics({
+        "name": "network_distance",
+        "content": f"Total sources analysed: {total}"
+    })
 
-    summary = [
-        f"Road distance threshold: {distance:g} m. "
-        f"Total buildings analysed: {total}.",
-        f"{within_count} buildings are within the threshold distance.",
-        f"{outside} buildings are outside the threshold distance.",
-        f"{no_route} buildings have no road route to any facility "
-        f"in the road data provided."
-    ]
+    statistics({
+        "name": "network_distance",
+        "content": f"Sources within {distance:g}m: {within}"
+    })
 
-    # How many buildings can reach 1, 2, 3 ... facilities.
-    access_counts = Counter(
-        int(n) for n in result_gdf["facilities_within_distance"] if n > 0
-    )
+    statistics({
+        "name": "network_distance",
+        "content": f"Sources beyond {distance:g}m: {outside}"
+    })
 
-    for number, buildings in sorted(access_counts.items()):
-        summary.append(
-            f"{buildings} buildings have access to {number} "
-            f"facilities within {distance:g} m."
-        )
+    statistics({
+        "name": "network_distance",
+        "content": f"Sources with no route in the network data: {no_route}"
+    })
 
-    # How many buildings each facility serves.
-    served = Counter(
-        facility_id
-        for ids in result_gdf["_facility_ids"]
-        for facility_id in ids
-    )
+    # how many sources can reach 1 target, 2 targets and so on
+    numbers = result_gdf["facilities_within_distance"]
 
-    per_facility = []
+    for number in range(1, int(numbers.max()) + 1):
+        amount = int((numbers == number).sum())
 
+        statistics({
+            "name": "network_distance",
+            "content": f"Number of targets within reach: {number}, sources: {amount}"
+        })
+
+    # how many sources are close to each target
     for facility in facilities:
-
         facility_id = facility["feature_id"]
 
-        if ("facility", facility_id) in access_mapping:
-            per_facility.append(
-                f"Facility {facility_id}: {served[facility_id]} "
-                f"buildings within {distance:g} m."
-            )
+        if ("facility", facility_id) not in access_mapping:
+            continue
 
-    return summary, per_facility
+        count = 0
+        for ids in result_gdf["_facility_ids"]:
+            if facility_id in ids:
+                count = count + 1
 
+        # change the point to latitude and longitude
+        point = gpd.GeoSeries([facility["point"]], crs=crs).to_crs("EPSG:4326").iloc[0]
+
+        statistics({
+            "name": "each_target",
+            "content": f"Target {facility_id} [location: {point.y:.5f}, {point.x:.5f}] has {count} sources within {distance:g}m"
+        })
+
+    logger.info("Summary of the network distance analysis recorded")
 
 def calculate_nearest_facilities(
     graph,
@@ -950,20 +957,13 @@ def road_distance_analysis(response, distance):
         # Final statistics and logging.
         # ----------------------------------------------------
 
-        summary, per_facility = summarise_results(
+        summarise_results(
             result_gdf,
             facilities,
             access_mapping,
-            distance
+            distance,
+            G.graph["crs"]
         )
-
-        for message in (summary, per_facility):
-
-            text = " ".join(message)
-
-            logger.info(text)
-
-            record_statistics("road_distance_analysis", text)
 
         result_gdf = result_gdf.drop(columns="_facility_ids")
 

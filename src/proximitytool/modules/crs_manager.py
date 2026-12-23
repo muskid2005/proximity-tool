@@ -30,7 +30,7 @@ def convert_crs(data, epsg):
             "label": i["label"]
         })
         statistics({
-            "name": name,
+            "name": "data_used",
             "content": f"{name} has been converted to {epsg}"
         })
         logger.info(f"successfully converted {name} to {epsg}")

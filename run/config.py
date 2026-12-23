@@ -16,4 +16,4 @@ STUDY_AREALEVEL = "lga" # LGA or STATE
 
 ANALYSIS_CRS = "EPSG:32631" # the refrence system your study area falls in
 THRESHOLD_DISTANCE = 500 # your buffer distance
-OUTPUT_FORMAT = "pdf" # can be txt pdf or both
+OUTPUT_FORMAT = "both" # can be txt pdf or both

@@ -170,17 +170,17 @@ def building_proximity(layer, threshold_distance):
     # Record results using the existing statistics module.
     statistics({
         "name": "building_proximity",
-        "content": f"Total buildings analysed: {total_buildings}"
+        "content": f"Total source data analysed: {total_buildings}"
     })
 
     statistics({
         "name": "building_proximity",
-        "content": f"Buildings within {threshold_distance:g}m: {within_count}"
+        "content": f"Sources within {threshold_distance:g}m: {within_count}"
     })
 
     statistics({
         "name": "building_proximity",
-        "content": f"Buildings beyond {threshold_distance:g}m: {beyond_count}"
+        "content": f"Sources beyond {threshold_distance:g}m: {beyond_count}"
     })
 
     logger.info(
