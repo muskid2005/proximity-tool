@@ -265,8 +265,8 @@ def generate_map(
             network_layer.plot(
                 ax=ax,
                 color="#777777",
-                linewidth=0.6,
-                alpha=0.8,
+                linewidth=0.4,
+                alpha=0.7,
                 zorder=3
             )
 
@@ -299,7 +299,7 @@ def generate_map(
         ax=ax,
         color=BLUE,
         marker="^",
-        markersize=65,
+        markersize=60,
         edgecolor="white",
         linewidth=0.8,
         zorder=6
@@ -626,6 +626,16 @@ def generate_map(
             )
         )
 
+    if network_layer is not None and not network_layer.empty:
+        legend_items.append(
+            Line2D(
+                [0], [0],
+                color="#777777",
+                linewidth=1.5,
+                label="Network Layer"
+            )
+        )
+
     if has_boundary:
 
         legend_items.append(
@@ -651,16 +661,6 @@ def generate_map(
         linewidth=0.8
     )
 
-    if network_layer is not None and not network_layer.empty:
-
-        legend_items.append(
-            Line2D(
-                [0], [0],
-                color="#777777",
-                linewidth=1.5,
-                label="Network Layer"
-            )
-        )
 
     # ==========================================
     # COVERAGE STATISTICS
@@ -678,6 +678,8 @@ def generate_map(
         ("Total Buildings", total_buildings),
         ("Total Facilities", len(target_layer)),
         ("Within Reach", within_count),
+        # ("Within Reach", within_count),=============================================================================================================================
+        # ("Within Reach", within_count),=============================================================================================================================
         ("Beyond Reach", beyond_count)
     ]
 
