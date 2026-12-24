@@ -16,6 +16,7 @@ def clean_csv(data, path, crs):
 
     lat = ["latitude", "lat", "y"]
     lon = ["longitude", "lon", "long", "x"]
+    data.columns = data.columns.str.strip().str.lower()
     columns = data.columns
 
 

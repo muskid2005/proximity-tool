@@ -10,7 +10,8 @@ from shapely.geometry import Point, LineString
 from shapely.ops import substring
 
 from proximitytool.modules.statistics_generator import statistics
-
+from pathlib import Path
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -558,7 +559,7 @@ def find_facilities_within(graph, facilities, access_mapping, distance):
     return within
 
 
-def summarise_results(result_gdf, facilities, access_mapping, distance, crs):
+def summarise_results(result_gdf, facilities, access_mapping, distance, crs, area):
 
     total = len(result_gdf)
     within = int(result_gdf["within_distance"].sum())
@@ -597,6 +598,8 @@ def summarise_results(result_gdf, facilities, access_mapping, distance, crs):
         })
 
     # how many sources are close to each target
+    target_list = []
+
     for facility in facilities:
         facility_id = facility["feature_id"]
 
@@ -611,10 +614,43 @@ def summarise_results(result_gdf, facilities, access_mapping, distance, crs):
         # change the point to latitude and longitude
         point = gpd.GeoSeries([facility["point"]], crs=crs).to_crs("EPSG:4326").iloc[0]
 
+        target_list.append({
+            "target_id": facility_id,
+            "latitude": round(point.y, 5),
+            "longitude": round(point.x, 5),
+            "sources": count
+        })
+
+    # full list goes to a CSV file, highest first
+    table = pd.DataFrame(target_list).sort_values("sources", ascending=False)
+
+    Path("outputs/tables").mkdir(parents=True, exist_ok=True)
+    table.to_csv(f"outputs/tables/{area}_road_distance.csv", index=False)
+
+    # the report only shows a summary
+    zero = int((table["sources"] == 0).sum())
+
+    statistics({
+        "name": "each_target",
+        "content": f"Total targets: {len(table)}"
+    })
+
+    statistics({
+        "name": "each_target",
+        "content": f"Targets with no source within {distance:g}m: {zero}"
+    })
+
+    statistics({
+        "name": "each_target",
+        "content": f"Top 10 targets with the most sources (full list in outputs/tables/{area}_road_distance.csv):"
+    })
+
+    for index, row in table[table["sources"] > 0].head(10).iterrows():
         statistics({
             "name": "each_target",
-            "content": f"Target {facility_id} [location: {point.y:.5f}, {point.x:.5f}] has {count} sources within {distance:g}m"
+            "content": f"Target {row['target_id']} [location: {row['latitude']}, {row['longitude']}] has {row['sources']} sources"
         })
+
 
     logger.info("Summary of the network distance analysis recorded")
 
@@ -776,7 +812,7 @@ def calculate_nearest_facilities(
 # SECTION 7: MAIN ROAD DISTANCE ANALYSIS FUNCTION
 # ============================================================
 
-def road_distance_analysis(response, distance):
+def road_distance_analysis(response, distance, area):
 
     # --------------------------------------------------------
     # SAFETY CHECK
@@ -962,10 +998,14 @@ def road_distance_analysis(response, distance):
             facilities,
             access_mapping,
             distance,
-            G.graph["crs"]
+            G.graph["crs"],
+            area
         )
 
         result_gdf = result_gdf.drop(columns="_facility_ids")
+
+        Path("outputs/tables").mkdir(parents=True, exist_ok=True)
+        result_gdf.to_csv(f"outputs/tables/{area}_road_distance.csv", index=False)
 
         return result_gdf
 

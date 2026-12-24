@@ -7,14 +7,30 @@ logger = logging.getLogger("__name__")
 
 # we can get name, data, label
 
-def clip_boundary(data, check, area):
+def clip_boundary(data, check, area, level, state_col, lga_col):
     if check.lower() == "no":
         return
     elif check.lower() == "yes":
         for i in data:
             if i["label"] == "BOUNDARY_LAYER":
                 table = i["data"]
-                clip = table.loc[table["NAME_2"].str.lower().str.strip() == area.lower()]
+                if level.lower() == "state":
+                    column = state_col
+                elif level.lower() == "lga":
+                    column = lga_col
+                else:
+                    raise ValueError("STUDY_AREALEVEL must be 'lga' or 'state'")
+                
+                if column not in table.columns:
+                    logger.error(f"Boundary file has no '{column}' column")
+                    raise ValueError(f"Your boundary file has no '{column}' column, so it cannot be used for {level} level. Use a {level} boundary file")
+                
+                clip = table.loc[table[column].str.lower().str.strip() == area.lower().strip()]
+
+                if clip.empty:
+                    logger.error(f"Study area '{area}' was not found in the boundary layer")
+                    raise ValueError(f"Study area '{area}' was not found in the boundary layer")
+                
                 logger.info(f"Extracted the boundary area: {area}")
                 statistics({
                                     "name": "clip",
@@ -31,10 +47,10 @@ def clip_boundary(data, check, area):
         logger.error("Invalid input for CLIP_BOUNDARY. Please use 'yes' or 'no'.")
         raise ValueError("Invalid input for CLIP_BOUNDARY. Please use 'yes' or 'no'.")
 
-def clip_data(data, check, area):
+def clip_data(data, check, area, level, state_col, lga_col):
     if check.lower() == "no":
         return data
-    boundary = clip_boundary(data, check, area)
+    boundary = clip_boundary(data, check, area, level, state_col, lga_col)
     filtered_data = []
     filtered_data.append(boundary)
     for i in data:
